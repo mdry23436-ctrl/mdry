@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מעקב מניות ישראליות - ויזואליזציה אינטראקטיבית</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #004e92;
+            --secondary-color: #000428;
+            --accent-color: #00d2ff;
+            --success-color: #00b09b;
+            --danger-color: #96c93d; /* Gradient start for positive, handled in JS */
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --text-secondary: #666666;
+            --border-radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--text-color);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header Styles */
+        header {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+        }
+
+        .search-container {
+            width: 100%;
+            max-width: 600px;
+            position: relative;
+        }
+
+        .search-bar {
+            width: 100%;
+            padding: 12px 20px;
+            padding-right: 45px; /* Space for icon */
+            border: 2px solid #e1e4e8;
+            border-radius: 50px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .search-bar:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(0, 78, 146, 0.1);
+        }
+
+        /* Main Grid Layout */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+            height: calc(100vh - 200px);
+            min-height: 600px;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+        }
+
+        /* Sidebar / Stock List */
+        .sidebar {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            max-height: 100%;
+        }
+
+        .filters {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            white-space: nowrap;
+            scrollbar-width: none; /* Firefox */
+        }
+        
+        .filters::-webkit-scrollbar {
+            display: none; /* Chrome/Safari */
+        }
+
+        .filter-btn {
+            padding: 6px 12px;
+            border: 1px solid #ddd;
+            background: #fff;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .stock-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .stock-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            border-right: 4px solid transparent;
+        }
+
+        .stock-item:hover {
+            transform: translateX(-4px);
+            background: #eef2f7;
+        }
+
+        .stock-item.active {
+            background: #e3f2fd;
+            border-right-color: var(--primary-color);
+        }
+
+        .stock-symbol {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .stock-name {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .price-info {
+            text-align: left;
+        }
+
+        .price-current {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .price-change {
+            font-size: 0.85rem;
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .positive { color: #28a745; background: rgba(40, 167, 69, 0.1); }
+        .negative { color: #dc3545; background: rgba(220, 53, 69, 0.1); }
+        .neutral { color: #6c757d; background: rgba(108, 117, 125, 0.1); }
+
+        /* Main Content Area */
+        .main-view {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .stock-title h2 {
+            font-size: 2rem;
+            color: var(--primary-color);
+        }
+
+        .stock-sector {
+            display: inline-block;
+            background: #e3f2fd;
+            color: var(--primary-color);
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .big-price {
+            text-align: left;
+        }
+
+        .big-price .value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--text-color);
+        }
+
+        .chart-wrapper {
+            flex: 1;
+            min-height: 300px;
+            position: relative;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: var(--primary-color);
+        }
+
+        /* Loading & Empty States */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e0; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a0aec0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🇮🇱 מעקב מניות ישראליות</h1>
+            <p class="subtitle">נתוני מסחר בזמן אמת וניתוח טכני</p>
+            <div class="search-container">
+                <input type="text" class="search-bar" id="searchInput" placeholder="חפש מניה (לדוגמה: טבע, בנק הפועלים)...">
+            </div>
+        </header>
+
+        <div class="dashboard">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="filters">
+                    <button class="filter-btn active" data-filter="all">הכל</button>
+                    <button class="filter-btn" data-filter="tech">טכנולוגיה</button>
+                    <button class="filter-btn" data-filter="finance">פיננסים</button>
+                    <button class="filter-btn" data-filter="realestate">נדל"ן</button>
+                    <button class="filter-btn" data-filter="gainers">עליות</button>
+                    <button class="filter-btn" data-filter="losers">ירידות</button>
+                </div>
+                <div class="stock-list" id="stockList">
+                    <!-- Stock items will be injected here -->
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="main-view" id="mainView">
+                <div class="empty-state">
+                    <div class="loading-spinner"></div>
+                    <p>טוען נתונים...</p>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Mock Data for Israeli Stocks
+        const STOCKS_DATA = [
+            { symbol: 'TEVA', name: 'טבע תעשיות', sector: 'tech', price: 42.50, change: 1.25 },
+            { symbol: 'NICE', name: 'נייס מערכות', sector: 'tech', price: 720.00, change: -0.85 },
+            { symbol: 'LUMI', name: 'בנק לאומי', sector: 'finance', price: 29.80, change: 0.45 },
+            { symbol: 'POLI', name: 'בנק הפועלים', sector: 'finance', price: 31.20, change: 0.60 },
+            { symbol: 'ESLT', name: 'אלביט מערכות', sector: 'tech', price: 650.50, change: 2.10 },
+            { symbol: 'ICL', name: 'איי.סי.אל', sector: 'tech', price: 18.90, change: -1.20 },
+            { symbol: 'DSCT', name: 'דיסקונט', sector: 'finance', price: 19.45, change: 0.15 },
+            { symbol: 'MZTF', name: 'מזרחי טפחות', sector: 'finance', price: 125.60, change: -0.30 },
+            { symbol: 'AZRG', name: 'עזריאלי קבוצה', sector: 'realestate', price: 240.00, change: -0.50 },
+            { symbol: 'BEZQ', name: 'בזק', sector: 'tech', price: 4.80, change: 0.10 },
+            { symbol: 'TSEM', name: 'טאואר', sector: 'tech', price: 112.30, change: 1.80 },
+            { symbol: 'ALHE', name: 'אלוני חץ', sector: 'realestate', price: 28.50, change: -0.90 },
+            { symbol: 'NVDA', name: 'אנבידיה (דואלי)', sector: 'tech', price: 850.00, change: 3.50 }, // Example of popular dual
+            { symbol: 'WIX', name: 'וויקס', sector: 'tech', price: 450.20, change: -2.10 },
+            { symbol: 'MNDY', name: 'מאנדיי', sector: 'tech', price: 680.00, change: 4.20 }
+        ];
+
+        class StockTracker {
+            constructor() {
+                this.stocks = [];
+                this.selectedStock = null;
+                this.chart = null;
+                this.filter = 'all';
+                this.searchTerm = '';
+                
+                // DOM Elements
+                this.stockListEl = document.getElementById('stockList');
+                this.mainViewEl = document.getElementById('mainView');
+                this.searchInput = document.getElementById('searchInput');
+                this.filterBtns = document.querySelectorAll('.filter-btn');
+
+                this.init();
+            }
+
+            init() {
+                this.generateInitialData();
+                this.renderStockList();
+                this.selectStock(this.stocks[0].symbol); // Select first stock by default
+                this.setupEventListeners();
+                this.startSimulation();
+            }
+
+            generateInitialData() {
+                // Enhance static data with history and calculated fields
+                this.stocks = STOCKS_DATA.map(stock => {
+                    const history = this.generateHistory(stock.price);
+                    return {
+                        ...stock,
+                        history,
+                        dayHigh: Math.max(...history.slice(-10)) * 1.01,
+                        dayLow: Math.min(...history.slice(-10)) * 0.99,
+                        volume: Math.floor(Math.random() * 1000000) + 50000
+                    };
+                });
+            }
+
+            generateHistory(basePrice, points = 50) {
+                let data = [];
+                let price = basePrice;
+                for (let i = 0; i < points; i++) {
+                    data.unshift(price);
+                    price = price + (Math.random() - 0.5) * (basePrice * 0.02);
+                }
+                return data;
+            }
+
+            setupEventListeners() {
+                this.searchInput.addEventListener('input', (e) => {
+                    this.searchTerm = e.target.value.toLowerCase();
+                    this.renderStockList();
+                });
+
+                this.filterBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        this.filterBtns.forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        this.filter = btn.dataset.filter;
+                        this.renderStockList();
+                    });
+                });
+            }
+
+            getFilteredStocks() {
+                return this.stocks.filter(stock => {
+                    const matchesSearch = stock.symbol.toLowerCase().includes(this.searchTerm) || 
+                                          stock.name.includes(this.searchTerm);
+                    
+                    let matchesFilter = true;
+                    if (this.filter === 'gainers') matchesFilter = stock.change > 0;
+                    else if (this.filter === 'losers') matchesFilter = stock.change < 0;
+                    else if (this.filter !== 'all') matchesFilter = stock.sector === this.filter;
+
+                    return matchesSearch && matchesFilter;
+                });
+            }
+
+            renderStockList() {
+                const filtered = this.getFilteredStocks();
+                this.stockListEl.innerHTML = filtered.map(stock => {
+                    const changeClass = stock.change >= 0 ? 'positive' : 'negative';
+                    const sign = stock.change >= 0 ? '+' : '';
+                    return `
+                        <div class="stock-item ${this.selectedStock?.symbol === stock.symbol ? 'active' : ''}" 
+                             onclick="tracker.selectStock('${stock.symbol}')">
+                            <div>
+                                <div class="stock-symbol">${stock.symbol}</div>
+                                <div class="stock-name">${stock.name}</div>
+                            </div>
+                            <div class="price-info">
+                                <div class="price-current">₪${stock.price.toFixed(2)}</div>
+                                <div class="price-change ${changeClass}">${sign}${stock.change}%</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            selectStock(symbol) {
+                this.selectedStock = this.stocks.find(s => s.symbol === symbol);
+                this.renderMainView();
+                this.renderStockList(); // Re-render to update active state
+            }
+
+            renderMainView() {
+                if (!this.selectedStock) return;
+
+                const s = this.selectedStock;
+                const changeClass = s.change >= 0 ? 'positive' : 'negative';
+                const sign = s.change >= 0 ? '+' : '';
+                const sectorLabels = { tech: 'טכנולוגיה', finance: 'פיננסים', realestate: 'נדל"ן' };
+
+                this.mainViewEl.innerHTML = `
+                    <div class="stock-header">
+                        <div class="stock-title">
+                            <h2>${s.name} (${s.symbol})</h2>
+                            <span class="stock-sector">${sectorLabels[s.sector] || s.sector}</span>
+                        </div>
+                        <div class="big-price">
+                            <div class="value">₪${s.price.toFixed(2)}</div>
+                            <div class="price-change ${changeClass}" style="font-size: 1.2rem; padding: 5px 10px;">
+                                ${sign}${s.change}% (${sign}${(s.price * s.change / 100).toFixed(2)})
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-wrapper">
+                        <canvas id="stockChart"></canvas>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">גבוה יומי</div>
+                            <div class="stat-value">₪${s.dayHigh.toFixed(2)}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">נמוך יומי</div>
+                            <div class="stat-value">₪${s.dayLow.toFixed(2)}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">מחזור מסחר</div>
+                            <div class="stat-value">${s.volume.toLocaleString()}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">שווי שוק (B)</div>
+                            <div class="stat-value">₪${(s.price * 0.5).toFixed(1)}</div>
+                        </div>
+                    </div>
+                `;
+
+                this.initChart();
+            }
+
+            initChart() {
+                const ctx = document.getElementById('stockChart').getContext('2d');
+                const isPositive = this.selectedStock.change >= 0;
+                const color = isPositive ? '#28a745' : '#dc3545';
+                const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+                gradient.addColorStop(0, isPositive ? 'rgba(40, 167, 69, 0.2)' : 'rgba(220, 53, 69, 0.2)');
+                gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+                if (this.chart) this.chart.destroy();
+
+                this.chart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: Array(this.selectedStock.history.length).fill(''),
+                        datasets: [{
+                            label: 'מחיר מניה',
+                            data: this.selectedStock.history,
+                            borderColor: color,
+                            backgroundColor: gradient,
+                            borderWidth: 2,
+                            fill: true,
+                            pointRadius: 0,
+                            pointHoverRadius: 6,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            intersect: false,
+                            mode: 'index',
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: (ctx) => `₪${ctx.parsed.y.toFixed(2)}`
+                                }
+                            }
+                        },
+                        scales: {
+                            x: { display: false },
+                            y: {
+                                grid: { color: '#f0f0f0' },
+                                ticks: { callback: (val) => '₪' + val }
+                            }
+                        }
+                    }
+                });
+            }
+
+            startSimulation() {
+                setInterval(() => {
+                    this.stocks.forEach(stock => {
+                        // Random walk simulation
+                        const change = (Math.random() - 0.5) * (stock.price * 0.005);
+                        stock.price += change;
+                        
+                        // Update change percentage (drifting)
+                        stock.change += (Math.random() - 0.5) * 0.1;
+                        stock.change = parseFloat(stock.change.toFixed(2));
+                        
+                        // Update history
+                        stock.history.shift();
+                        stock.history.push(stock.price);
+
+                        // Update stats
+                        if (stock.price > stock.dayHigh) stock.dayHigh = stock.price;
+                        if (stock.price < stock.dayLow) stock.dayLow = stock.price;
+                    });
+
+                    // Update UI
+                    if (this.selectedStock) {
+                        // Only full re-render if needed, otherwise just update chart
+                        // For simplicity, we re-render stats and list
+                        const currentSymbol = this.selectedStock.symbol;
+                        this.selectedStock = this.stocks.find(s => s.symbol === currentSymbol);
+                        
+                        // Update chart data without destroying
+                        if (this.chart) {
+                            this.chart.data.datasets[0].data = this.selectedStock.history;
+                            this.chart.update('none'); // 'none' for performance
+                        }
+                        
+                        // Update Price Header
+                        const headerPrice = document.querySelector('.big-price .value');
+                        if (headerPrice) headerPrice.textContent = `₪${this.selectedStock.price.toFixed(2)}`;
+                    }
+                    
+                    this.renderStockList();
+                }, 3000);
+            }
+        }
+
+        // Initialize App
+        const tracker = new StockTracker();
+    </script>
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>פורטפוליו פרויקטים - מור אברוצקי</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+            color: #2d3436;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        h1 {
+            font-size: 3.5em;
+            color: #2d3436;
+            margin-bottom: 15px;
+            font-weight: 800;
+            background: -webkit-linear-gradient(45deg, #0984e3, #6c5ce7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 1.3em;
+            color: #636e72;
+            font-weight: 300;
+        }
+
+        .category-section {
+            margin-bottom: 60px;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        .category-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .category-icon {
+            font-size: 2em;
+            margin-left: 15px;
+        }
+
+        .category-title {
+            font-size: 1.8em;
+            color: #2d3436;
+            font-weight: 700;
+        }
+
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 30px;
+        }
+
+        .project-card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(0,0,0,0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .project-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100%;
+            height: 5px;
+            background: linear-gradient(90deg, #0984e3, #6c5ce7);
+            transform: scaleX(0);
+            transform-origin: right;
+            transition: transform 0.3s ease;
+        }
+
+        .project-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .project-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .card-icon {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            background: #f1f2f6;
+            width: 70px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: background 0.3s;
+        }
+
+        .project-card:hover .card-icon {
+            background: #dfe6e9;
+        }
+
+        .card-title {
+            font-size: 1.4em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #2d3436;
+        }
+
+        .card-description {
+            font-size: 1em;
+            color: #636e72;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            flex-grow: 1;
+        }
+
+        .card-tags {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: 600;
+            background: #f1f2f6;
+            color: #636e72;
+        }
+
+        .tag.html { background: #ffeaa7; color: #d35400; }
+        .tag.python { background: #74b9ff; color: #0984e3; }
+        .tag.css { background: #81ecec; color: #00b894; }
+        .tag.js { background: #fab1a0; color: #e17055; }
+        .tag.doc { background: #dfe6e9; color: #2d3436; }
+
+        footer {
+            text-align: center;
+            margin-top: 80px;
+            padding-top: 30px;
+            border-top: 1px solid #e0e0e0;
+            color: #b2bec3;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2.5em; }
+            .projects-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>תיק עבודות ופרויקטים</h1>
+            <p class="subtitle">אוסף של יישומים, כלים וויזואליזציות</p>
+        </header>
+
+        <!-- Interactive Visualizations -->
+        <section class="category-section">
+            <div class="category-header">
+                <span class="category-icon">🧪</span>
+                <h2 class="category-title">ויזואליזציות ומדע</h2>
+            </div>
+            <div class="projects-grid">
+                <a href="protein_folding.html" class="project-card">
+                    <div class="card-icon">🧬</div>
+                    <div class="card-title">קיפול חלבונים</div>
+                    <div class="card-description">סימולציה אינטראקטיבית המדגימה תהליכי קיפול חלבונים ומבנים מולקולריים בתלת-ממד.</div>
+                    <div class="card-tags">
+                        <span class="tag html">HTML5</span>
+                        <span class="tag js">Canvas</span>
+                    </div>
+                </a>
+
+                <a href="machine_learning_viz.html" class="project-card">
+                    <div class="card-icon">🤖</div>
+                    <div class="card-title">למידת מכונה</div>
+                    <div class="card-description">המחשה ויזואלית של עקרונות למידת מכונה, רשתות נוירונים ותהליכי אימון מודלים.</div>
+                    <div class="card-tags">
+                        <span class="tag html">HTML5</span>
+                        <span class="tag js">D3.js</span>
+                    </div>
+                </a>
+
+                <a href="israeli_stocks.html" class="project-card">
+                    <div class="card-icon">📈</div>
+                    <div class="card-title">מעקב מניות</div>
+                    <div class="card-description">דשבורד פיננסי למעקב אחר מניות בשוק הישראלי עם גרפים ונתונים בזמן אמת.</div>
+                    <div class="card-tags">
+                        <span class="tag html">Web App</span>
+                        <span class="tag js">Chart.js</span>
+                    </div>
+                </a>
+            </div>
+        </section>
+
+        <!-- Web Applications & UI -->
+        <section class="category-section">
+            <div class="category-header">
+                <span class="category-icon">🎨</span>
+                <h2 class="category-title">עיצוב וממשקים</h2>
+            </div>
+            <div class="projects-grid">
+                <a href="dance_studio.html" class="project-card">
+                    <div class="card-icon">💃</div>
+                    <div class="card-title">סטודיו MOVEMENT</div>
+                    <div class="card-description">דף נחיתה מעוצב ומודרני לסטודיו למחול, הכולל גלריה, מערכת שעות ואנימציות.</div>
+                    <div class="card-tags">
+                        <span class="tag css">CSS3</span>
+                        <span class="tag html">Responsive</span>
+                    </div>
+                </a>
+
+                <a href="user_profile.html" class="project-card">
+                    <div class="card-icon">👤</div>
+                    <div class="card-title">פרופיל משתמש</div>
+                    <div class="card-description">ממשק דשבורד למשתמש רשום, המציג סטטיסטיקות, שיעורים קרובים והתקדמות אישית.</div>
+                    <div class="card-tags">
+                        <span class="tag css">UI/UX</span>
+                        <span class="tag html">Dashboard</span>
+                    </div>
+                </a>
+            </div>
+        </section>
+
+        <!-- Tools & Utilities -->
+        <section class="category-section">
+            <div class="category-header">
+                <span class="category-icon">🛠️</span>
+                <h2 class="category-title">כלים ועזרים</h2>
+            </div>
+            <div class="projects-grid">
+                <a href="word_search_web.html" class="project-card">
+                    <div class="card-icon">🔍</div>
+                    <div class="card-title">חיפוש בקבצים (Web)</div>
+                    <div class="card-description">כלי מתקדם לחיפוש טקסט בתוך קבצים מרובים ישירות מהדפדפן.</div>
+                    <div class="card-tags">
+                        <span class="tag js">FileReader API</span>
+                        <span class="tag html">Tool</span>
+                    </div>
+                </a>
+
+                <a href="search_simple.html" class="project-card">
+                    <div class="card-icon">📄</div>
+                    <div class="card-title">חיפוש מהיר</div>
+                    <div class="card-description">גרסה קלילה ומהירה לחיפוש מילים בתוך מסמך בודד.</div>
+                    <div class="card-tags">
+                        <span class="tag js">Simple</span>
+                        <span class="tag html">Utility</span>
+                    </div>
+                </a>
+
+                <a href="word_search.py" class="project-card">
+                    <div class="card-icon">🐍</div>
+                    <div class="card-title">חיפוש בתיקיות (Python)</div>
+                    <div class="card-description">סקריפט Python לסריקה וחיפוש טקסט רקורסיבי בתיקיות גדולות.</div>
+                    <div class="card-tags">
+                        <span class="tag python">Python</span>
+                        <span class="tag doc">CLI</span>
+                    </div>
+                </a>
+
+                <a href="search_in_file.py" class="project-card">
+                    <div class="card-icon">📃</div>
+                    <div class="card-title">חיפוש בקובץ (Python)</div>
+                    <div class="card-description">סקריפט עזר בסיסי לקריאה וחיפוש בתוך קבצי טקסט.</div>
+                    <div class="card-tags">
+                        <span class="tag python">Python</span>
+                        <span class="tag doc">Script</span>
+                    </div>
+                </a>
+            </div>
+        </section>
+
+        <!-- Documentation -->
+        <section class="category-section">
+            <div class="category-header">
+                <span class="category-icon">📚</span>
+                <h2 class="category-title">מדריכים ותיעוד</h2>
+            </div>
+            <div class="projects-grid">
+                <a href="git_github_explained.html" class="project-card">
+                    <div class="card-icon">🐙</div>
+                    <div class="card-title">מדריך Git & GitHub</div>
+                    <div class="card-description">הסבר מקיף ואינטראקטיבי על עבודה עם מערכת ניהול הגרסאות Git.</div>
+                    <div class="card-tags">
+                        <span class="tag html">Guide</span>
+                        <span class="tag doc">Education</span>
+                    </div>
+                </a>
+
+                <a href="README_word_search.md" class="project-card">
+                    <div class="card-icon">📝</div>
+                    <div class="card-title">תיעוד פרויקט</div>
+                    <div class="card-description">קובץ Readme המפרט את אופן השימוש בכלי החיפוש וההתקנה.</div>
+                    <div class="card-tags">
+                        <span class="tag doc">Markdown</span>
+                    </div>
+                </a>
+            </div>
+        </section>
+
+        <footer>
+            <p>© 2025 כל הפרויקטים פתוחים לשימוש ולמידה</p>
+        </footer>
+    </div>
+
+</body>
+</html>

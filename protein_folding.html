@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ויזואליזציה אינטראקטיבית של קיפול חלבונים</title>
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a2e;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        .container {
+            display: flex;
+            height: 100%;
+        }
+
+        .sidebar {
+            width: 320px;
+            background: rgba(20, 20, 35, 0.85);
+            padding: 25px;
+            overflow-y: auto;
+            backdrop-filter: blur(12px);
+            border-left: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-shadow: 5px 0 15px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+
+        .main-content {
+            flex: 1;
+            position: relative;
+            background: radial-gradient(circle at center, #2a2a40 0%, #1a1a2e 100%);
+        }
+
+        h1 {
+            font-size: 26px;
+            font-weight: 700;
+            text-align: center;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .control-group {
+            background: var(--glass-bg);
+            padding: 15px;
+            border-radius: 12px;
+            border: var(--glass-border);
+        }
+
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 14px;
+            color: #ccc;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255,255,255,0.2);
+            appearance: none;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #764ba2;
+            cursor: pointer;
+            border: 2px solid #fff;
+        }
+
+        input[type="number"], select {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            padding: 5px 10px;
+            border-radius: 6px;
+            width: 60px;
+            text-align: center;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            cursor: pointer;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: white;
+            min-width: 120px;
+        }
+
+        #startBtn { background: linear-gradient(135deg, #00b09b, #96c93d); }
+        #pauseBtn { background: linear-gradient(135deg, #ffc837, #ff8008); }
+        #resetBtn { background: linear-gradient(135deg, #ff5f6d, #ffc371); }
+
+        button:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        button:active { transform: translateY(0); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        .stats-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            min-width: 200px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: #4ecdc4;
+        }
+
+        .legend {
+            margin-top: auto;
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 12px;
+        }
+
+        .legend-title { font-size: 12px; margin-bottom: 8px; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+
+        .legend-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-left: 8px;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            cursor: move;
+        }
+
+        /* Loading overlay */
+        #loader {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.5s;
+        }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255,255,255,0.1);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div id="loader"><div class="spinner"></div></div>
+
+    <div class="container">
+        <div class="main-content">
+            <div id="canvas-container"></div>
+            <div class="stats-panel">
+                <div class="stat-item"><span>צעד סימולציה</span><span id="step" class="stat-value">0</span></div>
+                <div class="stat-item"><span>אנרגיה חופשית</span><span id="energy" class="stat-value">0.00</span></div>
+                <div class="stat-item"><span>טמפרטורה</span><span id="currentTemp" class="stat-value">1.0</span></div>
+                <div class="stat-item"><span>זמן</span><span id="time" class="stat-value">0.0s</span></div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <h1>🧬 קיפול חלבונים</h1>
+            
+            <div class="control-group">
+                <label>
+                    אורך השרשרת (חומצות אמינו)
+                    <input type="number" id="aminoCount" value="30" min="10" max="100">
+                </label>
+            </div>
+
+            <div class="control-group">
+                <label>
+                    מהירות סימולציה
+                    <span id="speedDisplay">1.0x</span>
+                </label>
+                <div class="slider-container">
+                    <span>איטי</span>
+                    <input type="range" id="speed" min="0.1" max="5.0" step="0.1" value="1.0">
+                    <span>מהיר</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>
+                    טמפרטורת סביבה
+                    <span id="tempDisplay">1.0</span>
+                </label>
+                <div class="slider-container">
+                    <span>קר</span>
+                    <input type="range" id="temperature" min="0" max="3.0" step="0.1" value="1.0">
+                    <span>חם</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>מצב תצוגה</label>
+                <select id="displayMode">
+                    <option value="ball-stick">כדורים ומוטות (Ball & Stick)</option>
+                    <option value="spacefill">נפח מלא (Spacefill)</option>
+                    <option value="backbone">שלד בלבד (Backbone)</option>
+                </select>
+            </div>
+
+            <div class="buttons">
+                <button id="startBtn">▶ התחל</button>
+                <button id="pauseBtn" disabled>⏸ השהה</button>
+                <button id="resetBtn">🔄 איפוס</button>
+            </div>
+
+            <div class="control-group" style="font-size: 0.9em; line-height: 1.5;">
+                <strong>הסבר:</strong><br>
+                הסימולציה מדגימה תהליך קיפול חלבון פשוט. השרשרת שואפת להגיע למצב אנרגיה מינימלי (יעד מוגדר מראש) תוך כדי השפעות של "רעש" טרמי (טמפרטורה).
+            </div>
+
+            <div class="legend">
+                <div class="legend-title">מקרא חומצות אמינו</div>
+                <div class="legend-grid">
+                    <div class="legend-item"><div class="dot" style="background: #ff6b6b;"></div>הידרופובי</div>
+                    <div class="legend-item"><div class="dot" style="background: #4ecdc4;"></div>הידרופילי</div>
+                    <div class="legend-item"><div class="dot" style="background: #ffe66d;"></div>פולרי</div>
+                    <div class="legend-item"><div class="dot" style="background: #95e1d3;"></div>חומצי</div>
+                    <div class="legend-item"><div class="dot" style="background: #f38181;"></div>בסיסי</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- טעינת Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // --- קבועים והגדרות ---
+        const AMINO_TYPES = [
+            { name: 'Hydrophobic', color: 0xff6b6b }, // אדום - שונא מים
+            { name: 'Hydrophilic', color: 0x4ecdc4 }, // טורקיז - אוהב מים
+            { name: 'Polar', color: 0xffe66d },       // צהוב
+            { name: 'Acidic', color: 0x95e1d3 },      // ירוק בהיר
+            { name: 'Basic', color: 0xf38181 }        // ורוד
+        ];
+
+        // --- משתנים גלובליים ---
+        let scene, camera, renderer, controls;
+        let atoms = [];
+        let bonds = [];
+        let simulationState = {
+            isRunning: false,
+            step: 0,
+            time: 0,
+            lastFrameTime: 0
+        };
+        let animationFrameId;
+
+        // --- אתחול ---
+        window.addEventListener('load', init);
+
+        function init() {
+            // הסתרת מסך טעינה
+            document.getElementById('loader').style.opacity = '0';
+            setTimeout(() => document.getElementById('loader').style.display = 'none', 500);
+
+            setupScene();
+            setupControls();
+            createProtein();
+            animate();
+        }
+
+        function setupScene() {
+            const container = document.getElementById('canvas-container');
+            
+            // יצירת סצנה
+            scene = new THREE.Scene();
+            // ערפל ליצירת עומק
+            scene.fog = new THREE.FogExp2(0x1a1a2e, 0.02);
+
+            // מצלמה
+            camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(40, 40, 40);
+
+            // רנדרר
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            // תאורה
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight.position.set(50, 50, 50);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            const pointLight = new THREE.PointLight(0x667eea, 0.5, 100);
+            pointLight.position.set(-30, 20, -30);
+            scene.add(pointLight);
+
+            // בקרת מצלמה
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.autoRotate = true;
+            controls.autoRotateSpeed = 0.5;
+
+            // טיפול בשינוי גודל חלון
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function setupControls() {
+            // כפתורים
+            const startBtn = document.getElementById('startBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const resetBtn = document.getElementById('resetBtn');
+
+            startBtn.addEventListener('click', () => {
+                simulationState.isRunning = true;
+                simulationState.lastFrameTime = performance.now();
+                controls.autoRotate = false; // הפסקת סיבוב אוטומטי כשהסימולציה רצה
+                startBtn.disabled = true;
+                pauseBtn.disabled = false;
+            });
+
+            pauseBtn.addEventListener('click', () => {
+                simulationState.isRunning = false;
+                startBtn.disabled = false;
+                pauseBtn.disabled = true;
+            });
+
+            resetBtn.addEventListener('click', () => {
+                simulationState.isRunning = false;
+                startBtn.disabled = false;
+                pauseBtn.disabled = true;
+                createProtein();
+            });
+
+            // סליידרים
+            document.getElementById('speed').addEventListener('input', (e) => {
+                document.getElementById('speedDisplay').textContent = e.target.value + 'x';
+            });
+
+            document.getElementById('temperature').addEventListener('input', (e) => {
+                document.getElementById('tempDisplay').textContent = e.target.value;
+            });
+            
+            document.getElementById('displayMode').addEventListener('change', updateVisuals);
+        }
+
+        function createProtein() {
+            // ניקוי חלבון קודם
+            atoms.forEach(a => scene.remove(a.mesh));
+            bonds.forEach(b => scene.remove(b));
+            atoms = [];
+            bonds = [];
+            
+            // איפוס סטטיסטיקה
+            simulationState.step = 0;
+            simulationState.time = 0;
+            updateStatsUI();
+
+            const count = parseInt(document.getElementById('aminoCount').value);
+            const startPos = new THREE.Vector3(-(count * 1.5) / 2, 0, 0);
+
+            for (let i = 0; i < count; i++) {
+                // סוג אקראי
+                const type = AMINO_TYPES[Math.floor(Math.random() * AMINO_TYPES.length)];
+                
+                // יצירת אטום
+                const geometry = new THREE.SphereGeometry(1, 32, 32);
+                const material = new THREE.MeshPhysicalMaterial({
+                    color: type.color,
+                    roughness: 0.2,
+                    metalness: 0.1,
+                    clearcoat: 0.5,
+                    clearcoatRoughness: 0.1
+                });
+                
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+
+                // מיקום התחלתי: שרשרת ישרה עם קצת רעש כדי לא להיות מושלם
+                const pos = new THREE.Vector3(
+                    startPos.x + i * 2.5,
+                    (Math.random() - 0.5) * 2, 
+                    (Math.random() - 0.5) * 2
+                );
+                mesh.position.copy(pos);
+                
+                scene.add(mesh);
+
+                // חישוב יעד קיפול (Fold Target) - צורה ספירלית/גושית מעניינת
+                // אנו יוצרים "מטרה" מלאכותית שהחלבון ישאף אליה
+                const angle = i * 0.5;
+                const radius = 5 + Math.sin(i * 0.2) * 2;
+                const targetPos = new THREE.Vector3(
+                    Math.cos(angle) * radius,
+                    (i - count/2) * 0.5,
+                    Math.sin(angle) * radius
+                );
+
+                atoms.push({
+                    mesh: mesh,
+                    type: type,
+                    velocity: new THREE.Vector3(),
+                    targetPos: targetPos,
+                    mass: 1.0
+                });
+
+                // יצירת קשר לקודם
+                if (i > 0) {
+                    const bondGeom = new THREE.CylinderGeometry(0.3, 0.3, 1, 8);
+                    const bondMat = new THREE.MeshPhongMaterial({ color: 0xcccccc });
+                    const bond = new THREE.Mesh(bondGeom, bondMat);
+                    scene.add(bond);
+                    bonds.push({
+                        mesh: bond,
+                        atomA: atoms[i-1],
+                        atomB: atoms[i]
+                    });
+                }
+            }
+            updateBonds();
+            updateVisuals();
+        }
+
+        function updatePhysics(dt) {
+            const speed = parseFloat(document.getElementById('speed').value);
+            const temp = parseFloat(document.getElementById('temperature').value);
+            
+            // פקטור זמן
+            const timeStep = dt * speed;
+
+            let totalEnergy = 0;
+
+            atoms.forEach(atom => {
+                const force = new THREE.Vector3();
+
+                // 1. כוח משיכה ליעד (מייצג את נטיית החלבון להתקפל)
+                const dirToTarget = new THREE.Vector3().subVectors(atom.targetPos, atom.mesh.position);
+                const distToTarget = dirToTarget.length();
+                
+                // כוח קפיץ רך ליעד
+                if (distToTarget > 0.1) {
+                    force.add(dirToTarget.normalize().multiplyScalar(distToTarget * 2.0));
+                }
+
+                // 2. תנועה בראונית (טמפרטורה)
+                if (temp > 0) {
+                    const randomForce = new THREE.Vector3(
+                        (Math.random() - 0.5) * 2,
+                        (Math.random() - 0.5) * 2,
+                        (Math.random() - 0.5) * 2
+                    ).multiplyScalar(temp * 10);
+                    force.add(randomForce);
+                }
+
+                // עדכון מהירות ומיקום (אינטגרציית Verlet פשוטה או Euler)
+                // כאן נשתמש בגישה פשוטה של מהירות + חיכוך
+                atom.velocity.add(force.multiplyScalar(timeStep * 0.1));
+                atom.velocity.multiplyScalar(0.9); // חיכוך/צמיגות
+                
+                atom.mesh.position.add(atom.velocity.multiplyScalar(timeStep));
+
+                // חישוב אנרגיה (פשוט מרחק מהיעד לצורך התצוגה)
+                totalEnergy += distToTarget;
+            });
+
+            // אילוץ קשרים (Constraints) - שמירה על מרחק בין אטומים שכנים
+            // איטרציות לפתרון אילוצים
+            for (let k = 0; k < 5; k++) {
+                bonds.forEach(bond => {
+                    const posA = bond.atomA.mesh.position;
+                    const posB = bond.atomB.mesh.position;
+                    const delta = new THREE.Vector3().subVectors(posB, posA);
+                    const dist = delta.length();
+                    const targetDist = 2.5; // המרחק הרצוי
+                    
+                    if (dist === 0) return; // מניעת חלוקה ב-0
+
+                    const diff = (dist - targetDist) / dist;
+                    const offset = delta.multiplyScalar(diff * 0.5);
+
+                    // הזזת האטומים זה לקראת זה או הרחק זה מזה
+                    posA.add(offset);
+                    posB.sub(offset);
+                });
+            }
+
+            // עדכון זמן וסטטיסטיקה
+            simulationState.time += dt;
+            simulationState.step++;
+            
+            // עדכון UI
+            if (simulationState.step % 5 === 0) {
+                document.getElementById('step').textContent = simulationState.step;
+                document.getElementById('energy').textContent = totalEnergy.toFixed(2);
+                document.getElementById('time').textContent = simulationState.time.toFixed(1) + 's';
+                document.getElementById('currentTemp').textContent = temp;
+            }
+
+            updateBonds();
+        }
+
+        function updateBonds() {
+            bonds.forEach(bond => {
+                const posA = bond.atomA.mesh.position;
+                const posB = bond.atomB.mesh.position;
+                
+                const distance = posA.distanceTo(posB);
+                const mid = new THREE.Vector3().addVectors(posA, posB).multiplyScalar(0.5);
+                
+                bond.mesh.position.copy(mid);
+                bond.mesh.lookAt(posB);
+                bond.mesh.scale.set(1, 1, distance); // מתיחת הגליל (ציר Z הוא האורך בגליל שוכב, אבל פה נשתמש בטריק)
+                // ב-Three.js Cylinder ברירת מחדל עומד ב-Y. לכן:
+                bond.mesh.scale.set(1, distance/1, 1); 
+                bond.mesh.rotateX(Math.PI / 2);
+            });
+        }
+
+        function updateVisuals() {
+            const mode = document.getElementById('displayMode').value;
+            
+            atoms.forEach(atom => {
+                if (mode === 'ball-stick') {
+                    atom.mesh.visible = true;
+                    atom.mesh.scale.set(1, 1, 1);
+                } else if (mode === 'spacefill') {
+                    atom.mesh.visible = true;
+                    atom.mesh.scale.set(1.5, 1.5, 1.5);
+                } else if (mode === 'backbone') {
+                    atom.mesh.visible = false;
+                }
+            });
+
+            bonds.forEach(bond => {
+                bond.mesh.visible = (mode !== 'spacefill');
+                if (mode === 'backbone') {
+                    bond.mesh.scale.set(3, bond.mesh.scale.y, 3); // עבה יותר
+                    bond.mesh.material.color.setHex(0xffffff);
+                } else {
+                    bond.mesh.scale.set(1, bond.mesh.scale.y, 1);
+                    bond.mesh.material.color.setHex(0xcccccc);
+                }
+            });
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            const now = performance.now();
+            const dt = Math.min((now - simulationState.lastFrameTime) / 1000, 0.1); // הגבלת dt למניעת קפיצות
+            simulationState.lastFrameTime = now;
+
+            if (simulationState.isRunning) {
+                updatePhysics(dt);
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ויזואליזציה אינטראקטיבית של למידה מכונה</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 320px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .main-content {
+            flex: 1;
+            position: relative;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #fff;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #e0e0e0;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            margin-bottom: 5px;
+        }
+
+        .control-group input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .control-group select {
+            width: 100%;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .stats {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            backdrop-filter: blur(10px);
+            min-width: 200px;
+        }
+
+        .stats div {
+            margin-bottom: 5px;
+        }
+
+        .ml-type-tabs {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .ml-type-tab {
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .ml-type-tab:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .ml-type-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .legend {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="main-content">
+            <canvas id="canvas"></canvas>
+            <div class="stats" id="stats">
+                <div><strong>סוג למידה:</strong> <span id="mlType">-</span></div>
+                <div>דיוק: <span id="accuracy">-</span></div>
+                <div>איטרציה: <span id="iteration">0</span></div>
+                <div>אובדן: <span id="loss">-</span></div>
+            </div>
+        </div>
+        <div class="sidebar">
+            <h1>🤖 למידה מכונה</h1>
+            
+            <div class="ml-type-tabs">
+                <div class="ml-type-tab active" data-type="classification">📊 סיווג (Classification)</div>
+                <div class="ml-type-tab" data-type="regression">📈 רגרסיה (Regression)</div>
+                <div class="ml-type-tab" data-type="clustering">🔵 אשכולות (Clustering)</div>
+                <div class="ml-type-tab" data-type="neural">🧠 רשת עצבית (Neural Network)</div>
+                <div class="ml-type-tab" data-type="decision">🌳 עץ החלטות (Decision Tree)</div>
+            </div>
+
+            <div class="control-group" id="classification-controls">
+                <label>מספר נקודות:</label>
+                <input type="number" id="dataPoints" value="100" min="50" max="500" step="50">
+                <label>מהירות למידה:</label>
+                <input type="range" id="learningRate" min="0.01" max="0.5" step="0.01" value="0.1">
+                <input type="number" id="learningRateValue" value="0.1" min="0.01" max="0.5" step="0.01">
+            </div>
+
+            <div class="control-group" id="regression-controls" style="display: none;">
+                <label>רמת רעש:</label>
+                <input type="range" id="noiseLevel" min="0" max="50" step="5" value="20">
+                <input type="number" id="noiseLevelValue" value="20" min="0" max="50" step="5">
+                <label>דרגת פולינום:</label>
+                <input type="range" id="polynomialDegree" min="1" max="5" step="1" value="1">
+                <input type="number" id="polynomialDegreeValue" value="1" min="1" max="5" step="1">
+            </div>
+
+            <div class="control-group" id="clustering-controls" style="display: none;">
+                <label>מספר אשכולות:</label>
+                <input type="range" id="numClusters" min="2" max="8" step="1" value="3">
+                <input type="number" id="numClustersValue" value="3" min="2" max="8" step="1">
+                <label>מספר נקודות:</label>
+                <input type="number" id="clusterPoints" value="150" min="50" max="300" step="50">
+            </div>
+
+            <div class="control-group" id="neural-controls" style="display: none;">
+                <label>שכבות נסתרות:</label>
+                <input type="range" id="hiddenLayers" min="1" max="4" step="1" value="2">
+                <input type="number" id="hiddenLayersValue" value="2" min="1" max="4" step="1">
+                <label>נוירונים בשכבה:</label>
+                <input type="range" id="neuronsPerLayer" min="2" max="10" step="1" value="4">
+                <input type="number" id="neuronsPerLayerValue" value="4" min="2" max="10" step="1">
+            </div>
+
+            <div class="control-group" id="decision-controls" style="display: none;">
+                <label>עומק מקסימלי:</label>
+                <input type="range" id="maxDepth" min="2" max="6" step="1" value="4">
+                <input type="number" id="maxDepthValue" value="4" min="2" max="6" step="1">
+            </div>
+
+            <button id="trainBtn">▶ התחל אימון</button>
+            <button id="resetBtn">🔄 איפוס</button>
+            <button id="pauseBtn">⏸ השהייה</button>
+
+            <div class="info" id="info">
+                <strong>מידע:</strong><br>
+                בחר סוג למידה מהתפריט למעלה.<br>
+                לחץ על "התחל אימון" כדי לראות את התהליך.<br>
+                גרור את העכבר כדי לסובב את התצוגה.
+            </div>
+
+            <div class="legend" id="legend">
+                <strong>מפת צבעים:</strong>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff6b6b;"></div>
+                    <span>מחלקה 1</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #4ecdc4;"></div>
+                    <span>מחלקה 2</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // משתנים גלובליים
+        let canvas, ctx;
+        let currentMLType = 'classification';
+        let isTraining = false;
+        let trainingIteration = 0;
+        let animationId = null;
+
+        // נתונים
+        let trainingData = [];
+        let model = null;
+        let predictions = [];
+
+        // מצב
+        let camera = { x: 0, y: 0, zoom: 1 };
+        let mouse = { x: 0, y: 0, isDown: false, lastX: 0, lastY: 0 };
+
+        // אתחול
+        function init() {
+            canvas = document.getElementById('canvas');
+            ctx = canvas.getContext('2d');
+            
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            setupEventListeners();
+            setupMouseControls();
+            
+            generateData();
+            draw();
+        }
+
+        function resizeCanvas() {
+            const container = document.querySelector('.main-content');
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            draw();
+        }
+
+        function setupEventListeners() {
+            // טאבים
+            document.querySelectorAll('.ml-type-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.ml-type-tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    currentMLType = tab.dataset.type;
+                    switchMLType(currentMLType);
+                });
+            });
+
+            // כפתורים
+            document.getElementById('trainBtn').addEventListener('click', startTraining);
+            document.getElementById('resetBtn').addEventListener('click', reset);
+            document.getElementById('pauseBtn').addEventListener('click', pauseTraining);
+
+            // סליידרים
+            setupSliders();
+        }
+
+        function setupSliders() {
+            // Learning Rate
+            const lrSlider = document.getElementById('learningRate');
+            const lrValue = document.getElementById('learningRateValue');
+            lrSlider.addEventListener('input', (e) => lrValue.value = e.target.value);
+            lrValue.addEventListener('input', (e) => lrSlider.value = e.target.value);
+
+            // Noise Level
+            const noiseSlider = document.getElementById('noiseLevel');
+            const noiseValue = document.getElementById('noiseLevelValue');
+            noiseSlider.addEventListener('input', (e) => noiseValue.value = e.target.value);
+            noiseValue.addEventListener('input', (e) => noiseSlider.value = e.target.value);
+
+            // Polynomial Degree
+            const polySlider = document.getElementById('polynomialDegree');
+            const polyValue = document.getElementById('polynomialDegreeValue');
+            polySlider.addEventListener('input', (e) => polyValue.value = e.target.value);
+            polyValue.addEventListener('input', (e) => polySlider.value = e.target.value);
+
+            // Clusters
+            const clustersSlider = document.getElementById('numClusters');
+            const clustersValue = document.getElementById('numClustersValue');
+            clustersSlider.addEventListener('input', (e) => clustersValue.value = e.target.value);
+            clustersValue.addEventListener('input', (e) => clustersSlider.value = e.target.value);
+
+            // Hidden Layers
+            const layersSlider = document.getElementById('hiddenLayers');
+            const layersValue = document.getElementById('hiddenLayersValue');
+            layersSlider.addEventListener('input', (e) => layersValue.value = e.target.value);
+            layersValue.addEventListener('input', (e) => layersSlider.value = e.target.value);
+
+            // Neurons
+            const neuronsSlider = document.getElementById('neuronsPerLayer');
+            const neuronsValue = document.getElementById('neuronsPerLayerValue');
+            neuronsSlider.addEventListener('input', (e) => neuronsValue.value = e.target.value);
+            neuronsValue.addEventListener('input', (e) => neuronsSlider.value = e.target.value);
+
+            // Max Depth
+            const depthSlider = document.getElementById('maxDepth');
+            const depthValue = document.getElementById('maxDepthValue');
+            depthSlider.addEventListener('input', (e) => depthValue.value = e.target.value);
+            depthValue.addEventListener('input', (e) => depthSlider.value = e.target.value);
+        }
+
+        function setupMouseControls() {
+            canvas.addEventListener('mousedown', (e) => {
+                mouse.isDown = true;
+                mouse.lastX = e.clientX;
+                mouse.lastY = e.clientY;
+            });
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (mouse.isDown) {
+                    camera.x += (e.clientX - mouse.lastX) * 0.01;
+                    camera.y += (e.clientY - mouse.lastY) * 0.01;
+                    mouse.lastX = e.clientX;
+                    mouse.lastY = e.clientY;
+                    draw();
+                }
+            });
+
+            canvas.addEventListener('mouseup', () => {
+                mouse.isDown = false;
+            });
+
+            canvas.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                camera.zoom += e.deltaY * -0.001;
+                camera.zoom = Math.max(0.5, Math.min(3, camera.zoom));
+                draw();
+            });
+        }
+
+        function switchMLType(type) {
+            // הסתרת כל הבקרות
+            document.querySelectorAll('.control-group').forEach(cg => {
+                if (cg.id !== 'classification-controls') cg.style.display = 'none';
+            });
+
+            // הצגת בקרות רלוונטיות
+            switch(type) {
+                case 'classification':
+                    document.getElementById('classification-controls').style.display = 'block';
+                    break;
+                case 'regression':
+                    document.getElementById('regression-controls').style.display = 'block';
+                    break;
+                case 'clustering':
+                    document.getElementById('clustering-controls').style.display = 'block';
+                    break;
+                case 'neural':
+                    document.getElementById('neural-controls').style.display = 'block';
+                    break;
+                case 'decision':
+                    document.getElementById('decision-controls').style.display = 'block';
+                    break;
+            }
+
+            updateInfo(type);
+            pauseTraining();
+            generateData();
+            draw();
+        }
+
+        function updateInfo(type) {
+            const info = document.getElementById('info');
+            const typeNames = {
+                'classification': 'סיווג',
+                'regression': 'רגרסיה',
+                'clustering': 'אשכולות',
+                'neural': 'רשת עצבית',
+                'decision': 'עץ החלטות'
+            };
+
+            const descriptions = {
+                'classification': 'המודל לומד להפריד בין שתי מחלקות של נקודות נתונים.',
+                'regression': 'המודל לומד למצוא קו/עקומה שמתאימה בצורה הטובה ביותר לנתונים.',
+                'clustering': 'האלגוריתם מוצא אשכולות של נקודות דומות ללא תיוג.',
+                'neural': 'רשת של נוירונים מחוברים לומדת לזהות דפוסים מורכבים.',
+                'decision': 'עץ החלטות בונה כללי אם-אז לסיווג נתונים.'
+            };
+
+            info.innerHTML = `<strong>${typeNames[type]}:</strong><br>${descriptions[type]}`;
+            document.getElementById('mlType').textContent = typeNames[type];
+        }
+
+        function generateData() {
+            trainingData = [];
+            const numPoints = parseInt(document.getElementById('dataPoints')?.value || 100);
+
+            switch(currentMLType) {
+                case 'classification':
+                    generateClassificationData(numPoints);
+                    break;
+                case 'regression':
+                    generateRegressionData(50);
+                    break;
+                case 'clustering':
+                    generateClusteringData(parseInt(document.getElementById('clusterPoints')?.value || 150));
+                    break;
+                case 'neural':
+                    generateClassificationData(numPoints);
+                    break;
+                case 'decision':
+                    generateClassificationData(numPoints);
+                    break;
+            }
+        }
+
+        function generateClassificationData(numPoints) {
+            trainingData = [];
+            for (let i = 0; i < numPoints; i++) {
+                const x = Math.random() * 400 - 200;
+                const y = Math.random() * 400 - 200;
+                // יצירת שני עיגולים
+                const dist = Math.sqrt(x*x + y*y);
+                const label = dist < 100 ? 0 : 1;
+                trainingData.push({ x, y, label });
+            }
+        }
+
+        function generateRegressionData(numPoints) {
+            trainingData = [];
+            const noise = parseInt(document.getElementById('noiseLevel')?.value || 20);
+            for (let i = 0; i < numPoints; i++) {
+                const x = (i / numPoints) * 400 - 200;
+                const y = 0.5 * x + (Math.random() - 0.5) * noise;
+                trainingData.push({ x, y });
+            }
+        }
+
+        function generateClusteringData(numPoints) {
+            trainingData = [];
+            const numClusters = parseInt(document.getElementById('numClusters')?.value || 3);
+            const clusterCenters = [];
+            
+            // יצירת מרכזי אשכולות
+            for (let i = 0; i < numClusters; i++) {
+                clusterCenters.push({
+                    x: (Math.random() - 0.5) * 300,
+                    y: (Math.random() - 0.5) * 300
+                });
+            }
+
+            // יצירת נקודות סביב המרכזים
+            for (let i = 0; i < numPoints; i++) {
+                const clusterIdx = Math.floor(Math.random() * numClusters);
+                const center = clusterCenters[clusterIdx];
+                const angle = Math.random() * Math.PI * 2;
+                const radius = Math.random() * 60;
+                trainingData.push({
+                    x: center.x + Math.cos(angle) * radius,
+                    y: center.y + Math.sin(angle) * radius,
+                    cluster: -1 // לא משויך עדיין
+                });
+            }
+        }
+
+        function startTraining() {
+            if (isTraining) return;
+            isTraining = true;
+            trainingIteration = 0;
+            train();
+        }
+
+        function pauseTraining() {
+            isTraining = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+        }
+
+        function reset() {
+            pauseTraining();
+            trainingIteration = 0;
+            model = null;
+            predictions = [];
+            generateData();
+            draw();
+            updateStats();
+        }
+
+        function train() {
+            if (!isTraining) return;
+
+            trainingIteration++;
+
+            switch(currentMLType) {
+                case 'classification':
+                    trainClassification();
+                    break;
+                case 'regression':
+                    trainRegression();
+                    break;
+                case 'clustering':
+                    trainClustering();
+                    break;
+                case 'neural':
+                    trainNeuralNetwork();
+                    break;
+                case 'decision':
+                    trainDecisionTree();
+                    break;
+            }
+
+            draw();
+            updateStats();
+
+            if (trainingIteration < 1000) {
+                animationId = requestAnimationFrame(() => {
+                    setTimeout(train, 50);
+                });
+            } else {
+                isTraining = false;
+            }
+        }
+
+        function trainClassification() {
+            if (!model) {
+                model = { w: [Math.random() - 0.5, Math.random() - 0.5], b: Math.random() - 0.5 };
+            }
+
+            const learningRate = parseFloat(document.getElementById('learningRate').value);
+            let correct = 0;
+
+            trainingData.forEach(point => {
+                const z = model.w[0] * point.x + model.w[1] * point.y + model.b;
+                const prediction = z > 0 ? 1 : 0;
+                const error = point.label - prediction;
+
+                if (prediction === point.label) correct++;
+
+                model.w[0] += learningRate * error * point.x * 0.001;
+                model.w[1] += learningRate * error * point.y * 0.001;
+                model.b += learningRate * error * 0.1;
+            });
+
+            const accuracy = (correct / trainingData.length * 100).toFixed(1);
+            document.getElementById('accuracy').textContent = accuracy + '%';
+        }
+
+        function trainRegression() {
+            if (!model) {
+                const degree = parseInt(document.getElementById('polynomialDegree').value);
+                model = { coefficients: Array(degree + 1).fill(0).map(() => Math.random() - 0.5) };
+            }
+
+            const learningRate = 0.0001;
+            let totalError = 0;
+
+            trainingData.forEach(point => {
+                let prediction = 0;
+                model.coefficients.forEach((coef, i) => {
+                    prediction += coef * Math.pow(point.x, i);
+                });
+
+                const error = point.y - prediction;
+                totalError += error * error;
+
+                model.coefficients.forEach((coef, i) => {
+                    model.coefficients[i] += learningRate * error * Math.pow(point.x, i);
+                });
+            });
+
+            const mse = (totalError / trainingData.length).toFixed(2);
+            document.getElementById('loss').textContent = mse;
+        }
+
+        function trainClustering() {
+            const numClusters = parseInt(document.getElementById('numClusters').value);
+            
+            if (!model || model.centroids.length !== numClusters) {
+                model = {
+                    centroids: Array(numClusters).fill(0).map(() => ({
+                        x: (Math.random() - 0.5) * 300,
+                        y: (Math.random() - 0.5) * 300
+                    }))
+                };
+            }
+
+            // שלב 1: הקצאת נקודות לאשכולות
+            trainingData.forEach(point => {
+                let minDist = Infinity;
+                let closestCluster = 0;
+                
+                model.centroids.forEach((centroid, idx) => {
+                    const dist = Math.sqrt(
+                        Math.pow(point.x - centroid.x, 2) + 
+                        Math.pow(point.y - centroid.y, 2)
+                    );
+                    if (dist < minDist) {
+                        minDist = dist;
+                        closestCluster = idx;
+                    }
+                });
+                point.cluster = closestCluster;
+            });
+
+            // שלב 2: עדכון מרכזי האשכולות
+            const learningRate = 0.1;
+            model.centroids.forEach((centroid, idx) => {
+                const clusterPoints = trainingData.filter(p => p.cluster === idx);
+                if (clusterPoints.length > 0) {
+                    const avgX = clusterPoints.reduce((sum, p) => sum + p.x, 0) / clusterPoints.length;
+                    const avgY = clusterPoints.reduce((sum, p) => sum + p.y, 0) / clusterPoints.length;
+                    centroid.x += (avgX - centroid.x) * learningRate;
+                    centroid.y += (avgY - centroid.y) * learningRate;
+                }
+            });
+        }
+
+        function trainNeuralNetwork() {
+            const hiddenLayers = parseInt(document.getElementById('hiddenLayers').value);
+            const neuronsPerLayer = parseInt(document.getElementById('neuronsPerLayer').value);
+
+            if (!model) {
+                model = {
+                    layers: [
+                        { weights: [[Math.random() - 0.5, Math.random() - 0.5]], bias: [Math.random() - 0.5] }
+                    ]
+                };
+                for (let i = 0; i < hiddenLayers; i++) {
+                    model.layers.push({
+                        weights: Array(neuronsPerLayer).fill(0).map(() => 
+                            Array(neuronsPerLayer).fill(0).map(() => Math.random() - 0.5)
+                        ),
+                        bias: Array(neuronsPerLayer).fill(0).map(() => Math.random() - 0.5)
+                    });
+                }
+            }
+
+            const learningRate = 0.01;
+            let correct = 0;
+
+            trainingData.forEach(point => {
+                // Forward pass
+                let activation = [point.x, point.y];
+                
+                model.layers.forEach(layer => {
+                    const newActivation = [];
+                    layer.weights.forEach((neuronWeights, i) => {
+                        let sum = layer.bias[i];
+                        neuronWeights.forEach((w, j) => {
+                            sum += w * (activation[j] || 0);
+                        });
+                        newActivation.push(1 / (1 + Math.exp(-sum))); // Sigmoid
+                    });
+                    activation = newActivation;
+                });
+
+                const prediction = activation[0] > 0.5 ? 1 : 0;
+                if (prediction === point.label) correct++;
+            });
+
+            const accuracy = (correct / trainingData.length * 100).toFixed(1);
+            document.getElementById('accuracy').textContent = accuracy + '%';
+        }
+
+        function trainDecisionTree() {
+            if (!model) {
+                model = { root: null };
+            }
+
+            // בניית עץ החלטות פשוט
+            if (trainingIteration === 1) {
+                const maxDepth = parseInt(document.getElementById('maxDepth').value);
+                model.root = buildDecisionTree(trainingData, maxDepth);
+            }
+
+            let correct = 0;
+            trainingData.forEach(point => {
+                const prediction = predictTree(model.root, point);
+                if (prediction === point.label) correct++;
+            });
+
+            const accuracy = (correct / trainingData.length * 100).toFixed(1);
+            document.getElementById('accuracy').textContent = accuracy + '%';
+        }
+
+        function buildDecisionTree(data, maxDepth, depth = 0) {
+            if (depth >= maxDepth || data.length === 0) {
+                const labels = data.map(d => d.label);
+                const mostCommon = labels.reduce((a, b, _, arr) => 
+                    arr.filter(v => v === a).length >= arr.filter(v => v === b).length ? a : b, 0);
+                return { type: 'leaf', value: mostCommon };
+            }
+
+            // מציאת הפיצול הטוב ביותר
+            let bestSplit = { feature: 'x', threshold: 0, gain: 0 };
+            
+            ['x', 'y'].forEach(feature => {
+                const values = data.map(d => d[feature]).sort((a, b) => a - b);
+                for (let i = 1; i < values.length; i++) {
+                    const threshold = (values[i-1] + values[i]) / 2;
+                    const gain = calculateGain(data, feature, threshold);
+                    if (gain > bestSplit.gain) {
+                        bestSplit = { feature, threshold, gain };
+                    }
+                }
+            });
+
+            const left = data.filter(d => d[bestSplit.feature] < bestSplit.threshold);
+            const right = data.filter(d => d[bestSplit.feature] >= bestSplit.threshold);
+
+            return {
+                type: 'node',
+                feature: bestSplit.feature,
+                threshold: bestSplit.threshold,
+                left: buildDecisionTree(left, maxDepth, depth + 1),
+                right: buildDecisionTree(right, maxDepth, depth + 1)
+            };
+        }
+
+        function calculateGain(data, feature, threshold) {
+            const left = data.filter(d => d[feature] < threshold);
+            const right = data.filter(d => d[feature] >= threshold);
+            
+            const entropy = (arr) => {
+                if (arr.length === 0) return 0;
+                const p0 = arr.filter(d => d.label === 0).length / arr.length;
+                const p1 = 1 - p0;
+                if (p0 === 0 || p1 === 0) return 0;
+                return -(p0 * Math.log2(p0) + p1 * Math.log2(p1));
+            };
+
+            const totalEntropy = entropy(data);
+            const leftEntropy = entropy(left);
+            const rightEntropy = entropy(right);
+            const weightedEntropy = (left.length / data.length) * leftEntropy + 
+                                   (right.length / data.length) * rightEntropy;
+            
+            return totalEntropy - weightedEntropy;
+        }
+
+        function predictTree(node, point) {
+            if (node.type === 'leaf') {
+                return node.value;
+            }
+            if (point[node.feature] < node.threshold) {
+                return predictTree(node.left, point);
+            } else {
+                return predictTree(node.right, point);
+            }
+        }
+
+        function draw() {
+            ctx.fillStyle = '#1a1a2e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.scale(camera.zoom, camera.zoom);
+            ctx.translate(camera.x * 100, camera.y * 100);
+
+            switch(currentMLType) {
+                case 'classification':
+                    drawClassification();
+                    break;
+                case 'regression':
+                    drawRegression();
+                    break;
+                case 'clustering':
+                    drawClustering();
+                    break;
+                case 'neural':
+                    drawNeuralNetwork();
+                    break;
+                case 'decision':
+                    drawDecisionTree();
+                    break;
+            }
+
+            ctx.restore();
+        }
+
+        function drawClassification() {
+            // ציור גבול ההחלטה
+            if (model) {
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for (let x = -200; x <= 200; x += 5) {
+                    const y = -(model.w[0] * x + model.b) / model.w[1];
+                    if (x === -200) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+
+            // ציור נקודות
+            trainingData.forEach(point => {
+                ctx.fillStyle = point.label === 0 ? '#ff6b6b' : '#4ecdc4';
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function drawRegression() {
+            // ציור נקודות
+            ctx.fillStyle = '#4ecdc4';
+            trainingData.forEach(point => {
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // ציור קו הרגרסיה
+            if (model) {
+                ctx.strokeStyle = '#ff6b6b';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                for (let x = -200; x <= 200; x += 2) {
+                    let y = 0;
+                    model.coefficients.forEach((coef, i) => {
+                        y += coef * Math.pow(x, i);
+                    });
+                    if (x === -200) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+        }
+
+        function drawClustering() {
+            const colors = ['#ff6b6b', '#4ecdc4', '#ffe66d', '#95e1d3', '#f38181', '#a8e6cf', '#ffd3a5', '#fd79a8'];
+            
+            // ציור נקודות לפי אשכול
+            trainingData.forEach(point => {
+                const color = colors[point.cluster % colors.length] || '#888';
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // ציור מרכזי אשכולות
+            if (model && model.centroids) {
+                model.centroids.forEach((centroid, idx) => {
+                    const color = colors[idx % colors.length];
+                    ctx.fillStyle = color;
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(centroid.x, centroid.y, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                });
+            }
+        }
+
+        function drawNeuralNetwork() {
+            // ציור נקודות
+            trainingData.forEach(point => {
+                ctx.fillStyle = point.label === 0 ? '#ff6b6b' : '#4ecdc4';
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // ציור רשת עצבית פשוטה
+            if (model && model.layers) {
+                const networkX = 250;
+                const layerSpacing = 100;
+                const neuronSpacing = 40;
+                
+                model.layers.forEach((layer, layerIdx) => {
+                    const numNeurons = layer.weights.length;
+                    const startY = -(numNeurons * neuronSpacing) / 2;
+                    
+                    layer.weights.forEach((neuron, neuronIdx) => {
+                        const y = startY + neuronIdx * neuronSpacing;
+                        ctx.fillStyle = '#fff';
+                        ctx.beginPath();
+                        ctx.arc(networkX + layerIdx * layerSpacing, y, 8, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                });
+            }
+        }
+
+        function drawDecisionTree() {
+            // ציור נקודות
+            trainingData.forEach(point => {
+                ctx.fillStyle = point.label === 0 ? '#ff6b6b' : '#4ecdc4';
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // ציור גבולות החלטה
+            if (model && model.root) {
+                drawTreeBoundaries(model.root, -200, 200, -200, 200);
+            }
+        }
+
+        function drawTreeBoundaries(node, xMin, xMax, yMin, yMax) {
+            if (node.type === 'leaf') {
+                ctx.fillStyle = node.value === 0 ? 'rgba(255, 107, 107, 0.2)' : 'rgba(78, 205, 196, 0.2)';
+                ctx.fillRect(xMin, yMin, xMax - xMin, yMax - yMin);
+                return;
+            }
+
+            if (node.feature === 'x') {
+                const midX = node.threshold;
+                drawTreeBoundaries(node.left, xMin, midX, yMin, yMax);
+                drawTreeBoundaries(node.right, midX, xMax, yMin, yMax);
+                
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(midX, yMin);
+                ctx.lineTo(midX, yMax);
+                ctx.stroke();
+            } else {
+                const midY = node.threshold;
+                drawTreeBoundaries(node.left, xMin, xMax, yMin, midY);
+                drawTreeBoundaries(node.right, xMin, xMax, midY, yMax);
+                
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(xMin, midY);
+                ctx.lineTo(xMax, midY);
+                ctx.stroke();
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('iteration').textContent = trainingIteration;
+        }
+
+        // התחלה
+        init();
+    </script>
+</body>
+</html>
+
